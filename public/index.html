@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="基于《Cult of the Lamb》Flockade 规则制作的网页棋盘游戏。"
+    />
+    <title>Flockade · 血羊棋局</title>
+    <link rel="icon" href="/assets/ui/marks/FlockadeIcon.png" />
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <div class="page-grain" aria-hidden="true"></div>
+    <div class="ambient-fog ambient-fog--left" aria-hidden="true"></div>
+    <div class="ambient-fog ambient-fog--right" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <button class="brand" id="brandButton" type="button" aria-label="返回首页">
+        <img src="/assets/ui/marks/FlockadeIcon.png" alt="" />
+        <span>
+          <strong>FLOCKADE</strong>
+          <small>血羊棋局</small>
+        </span>
+      </button>
+      <nav class="header-actions" aria-label="辅助功能">
+        <button class="text-button" id="rulesButton" type="button">规则</button>
+        <button class="text-button" id="codexButton" type="button">棋子图鉴</button>
+        <span class="connection-pill" id="connectionPill" hidden>
+          <i></i>
+          <span>已连接</span>
+        </span>
+      </nav>
+    </header>
+
+    <main id="app">
+      <section class="screen landing-screen" id="landingScreen">
+        <div class="landing-copy">
+          <p class="eyebrow">WOOLHAVEN · SHEPHERD'S TABLE</p>
+          <h1>
+            <span>FLOCKADE</span>
+            <em>在血与羊毛之间，落下你的棋子。</em>
+          </h1>
+          <p class="lede">
+            三类棋子彼此克制。祝福会在决斗阶段改写局面。赢下两轮的人，才能带着羊群离开棋盘。
+          </p>
+        </div>
+
+        <div class="mode-grid">
+          <button class="mode-card mode-card--pve" id="pveButton" type="button">
+            <span class="mode-card__art">
+              <img src="/assets/ui/marks/FlockadeIconShepherd.png" alt="" />
+              <span class="mode-card__mark">PVE</span>
+            </span>
+            <span class="mode-card__copy">
+              <small>独自赴局</small>
+              <strong>挑战旧日棋手</strong>
+              <span>选择一位原游戏 BOT，与拉陶、铁匠或守墓人对弈。</span>
+            </span>
+            <span class="mode-card__arrow">进入棋局</span>
+          </button>
+
+          <button class="mode-card mode-card--pvp" id="pvpButton" type="button">
+            <span class="mode-card__art mode-card__art--split">
+              <span class="duel-mark">
+                <img src="/assets/ui/marks/FlockadeIconSword.png" alt="" />
+                <b>VS</b>
+                <img src="/assets/ui/marks/FlockadeIconShield.png" alt="" />
+              </span>
+              <span class="mode-card__mark">PVP</span>
+            </span>
+            <span class="mode-card__copy">
+              <small>两张王座</small>
+              <strong>邀请另一位玩家</strong>
+              <span>创建房间并复制链接。1P 使用 Lamb，2P 使用 Goat。</span>
+            </span>
+            <span class="mode-card__arrow">创建链接</span>
+          </button>
+        </div>
+
+        <div class="landing-footer">
+          <div class="turn-chain" aria-label="棋子克制关系">
+            <span><img src="/assets/ui/marks/FlockadeIconSword.png" alt="" /> 剑</span>
+            <i>胜</i>
+            <span><img src="/assets/ui/marks/FlockadeIconScribe.png" alt="" /> 卷</span>
+            <i>胜</i>
+            <span><img src="/assets/ui/marks/FlockadeIconShield.png" alt="" /> 盾</span>
+            <i>胜</i>
+            <span><img src="/assets/ui/marks/FlockadeIconSword.png" alt="" /> 剑</span>
+          </div>
+          <p>标准 2×2 · 四场决斗 · 三局两胜</p>
+        </div>
+      </section>
+
+      <section class="screen opponent-screen" id="opponentScreen" hidden>
+        <div class="section-heading">
+          <button class="back-button" id="opponentBackButton" type="button">返回</button>
+          <div>
+            <p class="eyebrow">CHOOSE YOUR OPPONENT</p>
+            <h2>谁在棋盘另一端等你？</h2>
+          </div>
+          <div class="board-mode-picker" role="group" aria-label="棋盘难度">
+            <button class="mode-pill is-active" data-board-mode="standard" type="button">
+              经典 2×2
+            </button>
+            <button class="mode-pill" data-board-mode="hard" type="button">困难 2×3</button>
+          </div>
+        </div>
+
+        <div class="opponent-layout">
+          <div class="opponent-list" id="opponentList"></div>
+          <aside class="opponent-detail" id="opponentDetail"></aside>
+        </div>
+      </section>
+
+      <section class="screen game-screen" id="gameScreen" hidden>
+        <div class="match-bar">
+          <button class="icon-button" id="leaveMatchButton" type="button" aria-label="离开对局">
+            ←
+          </button>
+          <div class="match-title">
+            <p class="eyebrow" id="matchEyebrow">FLOCKADE · PVE</p>
+            <h2 id="matchTitle">第一轮</h2>
+          </div>
+          <div class="match-score" id="matchScore" aria-live="polite"></div>
+          <div class="round-counter" id="roundCounter"></div>
+        </div>
+        <div class="room-timer-badge" id="roomTimerBadge" hidden>
+          <i></i>
+          人数不足 2 人，房间将在 <b id="gameCountdownValue">03:00</b> 后关闭
+        </div>
+
+        <div class="arena-shell">
+          <section class="player-panel player-panel--p1" data-side="p1">
+            <header class="player-header">
+              <div class="player-avatar" id="p1Avatar"></div>
+              <div class="player-meta">
+                <small>PLAYER 1 · LAMB</small>
+                <strong id="p1Name">Lamb</strong>
+                <span class="player-line" id="p1Line">1P · 键盘 / 鼠标</span>
+              </div>
+              <div class="victory-pips" id="p1Victories" aria-label="胜场"></div>
+            </header>
+            <div class="board-frame">
+              <div class="board-orbit" aria-hidden="true"></div>
+              <div class="board" id="p1Board" aria-label="1P 棋盘"></div>
+            </div>
+            <div class="points-row">
+              <span>决斗分</span>
+              <b id="p1Points">0</b>
+              <img src="/assets/ui/marks/FlockadePoint.png" alt="" />
+            </div>
+          </section>
+
+          <section class="center-column">
+            <div class="versus-crest" aria-hidden="true">
+              <img src="/assets/ui/marks/FlockadeEndGameFlourish.png" alt="" />
+              <span>VS</span>
+            </div>
+            <div class="turn-banner" id="turnBanner" role="status" aria-live="polite"></div>
+            <div class="order-chip" id="orderChip">决斗顺序 · 1 → 2 → 3 → 4</div>
+            <div class="round-log" id="roundLog">
+              <p>选择一枚棋子，再选择棋盘上发光的格子。</p>
+            </div>
+          </section>
+
+          <section class="player-panel player-panel--p2" data-side="p2">
+            <header class="player-header">
+              <div class="player-avatar player-avatar--right" id="p2Avatar"></div>
+              <div class="player-meta player-meta--right">
+                <small>PLAYER 2 · GOAT</small>
+                <strong id="p2Name">Goat</strong>
+                <span class="player-line" id="p2Line">2P · 棋手</span>
+              </div>
+              <div class="victory-pips victory-pips--right" id="p2Victories" aria-label="胜场"></div>
+            </header>
+            <div class="board-frame board-frame--right">
+              <div class="board-orbit" aria-hidden="true"></div>
+              <div class="board board--right" id="p2Board" aria-label="2P 棋盘"></div>
+            </div>
+            <div class="points-row points-row--right">
+              <span>决斗分</span>
+              <b id="p2Points">0</b>
+              <img src="/assets/ui/marks/FlockadePoint.png" alt="" />
+            </div>
+          </section>
+        </div>
+
+        <section class="choice-dock" id="choiceDock" aria-label="候选棋子">
+          <div class="choice-heading">
+            <div>
+              <small id="choiceEyebrow">YOUR HAND</small>
+              <strong id="choiceTitle">选择一枚棋子</strong>
+            </div>
+            <div class="bag-count">
+              <img src="/assets/ui/panels/FlockadePouch.png" alt="" />
+              <span>袋中余牌 <b id="bagCount">0</b></span>
+            </div>
+          </div>
+          <div class="choice-cards" id="choiceCards"></div>
+        </section>
+      </section>
+    </main>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+    <dialog class="game-dialog pvp-dialog" id="pvpDialog">
+      <form method="dialog" class="dialog-card">
+        <button class="dialog-close" value="cancel" aria-label="关闭">×</button>
+        <p class="eyebrow">TWO THRONES</p>
+        <h2>创建联机房间</h2>
+        <p class="dialog-copy">创建后会得到一条邀请链接。另一位玩家打开链接即加入为 2P。</p>
+        <label class="field-label" for="hostName">你的名字</label>
+        <input id="hostName" maxlength="24" value="Lamb" autocomplete="nickname" />
+        <div class="segmented" role="group" aria-label="房间棋盘">
+          <button class="is-active" type="button" data-pvp-mode="standard">经典 2×2</button>
+          <button type="button" data-pvp-mode="hard">困难 2×3</button>
+        </div>
+        <button class="primary-button" id="createRoomButton" type="button">创建邀请链接</button>
+      </form>
+    </dialog>
+
+    <dialog class="game-dialog room-dialog" id="roomDialog">
+      <div class="dialog-card room-card">
+        <p class="eyebrow">ROOM WAITING</p>
+        <h2 id="roomTitle">等待另一位棋手</h2>
+        <p class="dialog-copy" id="roomMessage">把链接发给朋友。房间在人数不足时会自动关闭。</p>
+        <div class="room-code" id="roomCode">------</div>
+        <div class="share-row">
+          <input id="shareUrl" readonly aria-label="邀请链接" />
+          <button class="secondary-button" id="copyLinkButton" type="button">复制</button>
+        </div>
+        <div class="countdown-panel" id="countdownPanel">
+          <span class="countdown-ring" id="countdownRing">
+            <b id="countdownValue">03:00</b>
+          </span>
+          <p>
+            人数不足 2 人
+            <small>倒计时结束将关闭房间并清空棋局。</small>
+          </p>
+        </div>
+        <div class="room-players" id="roomPlayers"></div>
+        <button class="text-button room-cancel" id="cancelRoomButton" type="button">
+          关闭房间
+        </button>
+      </div>
+    </dialog>
+
+    <dialog class="game-dialog result-dialog" id="resultDialog">
+      <div class="dialog-card result-card">
+        <p class="eyebrow" id="resultEyebrow">ROUND RESOLVED</p>
+        <h2 id="resultTitle">本轮胜利</h2>
+        <div class="result-score" id="resultScore"></div>
+        <p class="dialog-copy" id="resultCopy"></p>
+        <div class="result-duels" id="resultDuels"></div>
+        <button class="primary-button" id="resultContinueButton" type="button">继续</button>
+      </div>
+    </dialog>
+
+    <dialog class="game-dialog codex-dialog" id="codexDialog">
+      <div class="dialog-card codex-card">
+        <button class="dialog-close" id="codexCloseButton" aria-label="关闭">×</button>
+        <div class="codex-header">
+          <div>
+            <p class="eyebrow">PIECE ARCHIVE</p>
+            <h2 id="codexTitle">全部棋子图鉴</h2>
+          </div>
+          <label class="codex-search">
+            <span>搜索</span>
+            <input id="codexSearch" placeholder="名称、祝福或类别" />
+          </label>
+        </div>
+        <div class="codex-filters" id="codexFilters">
+          <button class="is-active" type="button" data-filter="all">全部</button>
+          <button type="button" data-filter="sword">剑</button>
+          <button type="button" data-filter="shield">盾</button>
+          <button type="button" data-filter="scribe">书记</button>
+          <button type="button" data-filter="shepherd">牧羊人</button>
+        </div>
+        <div class="codex-grid" id="codexGrid"></div>
+      </div>
+    </dialog>
+
+    <dialog class="game-dialog rules-dialog" id="rulesDialog">
+      <div class="dialog-card rules-card">
+        <button class="dialog-close" id="rulesCloseButton" aria-label="关闭">×</button>
+        <p class="eyebrow">HOW TO PLAY</p>
+        <h2>棋局规则</h2>
+        <div class="rules-grid">
+          <article>
+            <span>01</span>
+            <h3>轮番放置</h3>
+            <p>每回合从随机抽出的三枚棋子中选择一枚。未选中的棋子会回到袋中。</p>
+          </article>
+          <article>
+            <span>02</span>
+            <h3>三类别循环</h3>
+            <p>剑胜书记，书记胜盾，盾胜剑。同类平局。牧羊人败给所有普通棋子。</p>
+          </article>
+          <article>
+            <span>03</span>
+            <h3>祝福先行</h3>
+            <p>棋盘填满后，先按顺序结算移动、变形与腐化，再逐格进行决斗。</p>
+          </article>
+          <article>
+            <span>04</span>
+            <h3>两轮取胜</h3>
+            <p>决斗分更高者赢下本轮。平局则双方都获得一轮胜利。先赢两轮者胜出。</p>
+          </article>
+        </div>
+        <p class="rules-footnote">
+          困难模式使用 2×3 棋盘与六场决斗。联机房间在不足两名在线玩家时提供三分钟保留时间。
+        </p>
+      </div>
+    </dialog>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
