@@ -6,7 +6,17 @@
   "description": "A browser recreation of Flockade from Cult of the Lamb.",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "verify:deadlock": "node tools/verify_pve_deadlock.mjs",
+    "verify:board-animation": "node tools/verify_board_animation.mjs",
+    "verify:animation": "node tools/verify_duel_animation.mjs",
+    "verify:inspector": "node tools/verify_piece_inspector.mjs",
+    "verify:preview": "node tools/verify_preview_confirmation.mjs",
+    "verify:hard-layout": "node tools/verify_hard_layout.mjs",
+    "verify:localization": "node tools/verify_localization.mjs",
+    "verify:p2p": "node tools/verify_p2p.mjs",
+    "check:lan": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check_lan.ps1",
+    "render:avatars": "node tools/render_npc_avatars.mjs"
   },
   "engines": {
     "node": ">=20"

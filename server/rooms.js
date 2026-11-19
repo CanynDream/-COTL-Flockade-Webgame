@@ -3,7 +3,7 @@ import { createGame } from "../shared/game-core.js";
 
 const ROOM_TTL_MS = 3 * 60 * 1000;
 const CLOSED_RETENTION_MS = 30 * 1000;
-const AUTO_ADVANCE_MS = 4200;
+const AUTO_ADVANCE_MS = 32000;
 
 function token() {
   return crypto.randomBytes(18).toString("base64url");

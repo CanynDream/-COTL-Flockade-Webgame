@@ -3,6 +3,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { P2PRoomRegistry } from "./p2p-rooms.js";
 import { RoomRegistry } from "./rooms.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -13,6 +14,25 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/+$/, "");
 const rooms = new RoomRegistry();
+const p2pRooms = new P2PRoomRegistry();
+const DEFAULT_ICE_SERVERS = [
+  {
+    urls: [
+      "stun:stun.l.google.com:19302",
+      "stun:stun1.l.google.com:19302",
+    ],
+  },
+];
+
+function iceServers() {
+  if (!process.env.P2P_ICE_SERVERS) return DEFAULT_ICE_SERVERS;
+  try {
+    const configured = JSON.parse(process.env.P2P_ICE_SERVERS);
+    return Array.isArray(configured) ? configured : DEFAULT_ICE_SERVERS;
+  } catch {
+    return DEFAULT_ICE_SERVERS;
+  }
+}
 
 const MIME = {
   ".css": "text/css; charset=utf-8",
@@ -58,14 +78,40 @@ async function readJson(request) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-function localAddresses() {
-  const addresses = [];
-  for (const entries of Object.values(os.networkInterfaces())) {
+function localInterfaces() {
+  const interfaces = [];
+  for (const [name, entries] of Object.entries(os.networkInterfaces())) {
     for (const entry of entries ?? []) {
-      if (entry.family === "IPv4" && !entry.internal) addresses.push(entry.address);
+      if (entry.family !== "IPv4" || entry.internal || entry.address.startsWith("169.254.")) {
+        continue;
+      }
+      const lowerName = name.toLowerCase();
+      const virtualPenalty =
+        /vethernet|vmware|virtualbox|hyper-v|wsl|tailscale|zerotier|wintun|openvpn|tap|tun|vpn/.test(
+          lowerName,
+        )
+          ? 100
+          : 0;
+      const wiredPenalty = /wi-?fi|wlan|wireless/.test(lowerName) ? 0 : 8;
+      const privateBonus = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(
+        entry.address,
+      )
+        ? 0
+        : 30;
+      interfaces.push({
+        name,
+        address: entry.address,
+        score: virtualPenalty + wiredPenalty + privateBonus,
+      });
     }
   }
-  return addresses;
+  return interfaces.sort(
+    (left, right) => left.score - right.score || left.address.localeCompare(right.address),
+  );
+}
+
+function localAddresses() {
+  return localInterfaces().map((entry) => entry.address);
 }
 
 function shareBaseFor(request) {
@@ -89,6 +135,7 @@ async function handleApi(request, response, pathname, url) {
     return sendJson(response, 200, {
       shareBase: shareBaseFor(request),
       lanUrls: localAddresses().map((address) => `http://${address}:${PORT}`),
+      lanInterfaces: localInterfaces(),
       port: PORT,
     });
   }
@@ -104,7 +151,74 @@ async function handleApi(request, response, pathname, url) {
       mode: room.mode,
       closeAt: room.closeAt,
       shareBase: shareBaseFor(request),
+      lanUrls: localAddresses().map((address) => `http://${address}:${PORT}`),
     });
+  }
+
+  if (request.method === "POST" && pathname === "/api/p2p/rooms") {
+    const body = await readJson(request);
+    const mode = body.mode === "hard" ? "hard" : "standard";
+    const name = String(body.name || "").slice(0, 24) || "Lamb";
+    const { room, token, side, inviteKey } = p2pRooms.create(mode, name);
+    return sendJson(response, 201, {
+      roomId: room.id,
+      token,
+      inviteKey,
+      side,
+      mode: room.mode,
+      closeAt: room.closeAt,
+      shareBase: shareBaseFor(request),
+      lanUrls: localAddresses().map((address) => `http://${address}:${PORT}`),
+      iceServers: iceServers(),
+    });
+  }
+
+  const p2pMatch = pathname.match(
+    /^\/api\/p2p\/rooms\/([A-Za-z0-9]+)(?:\/(join|events|signal|close))?$/,
+  );
+  if (p2pMatch) {
+    const [, id, action] = p2pMatch;
+    if (request.method === "POST" && action === "join") {
+      const body = await readJson(request);
+      const result = p2pRooms.join(
+        id,
+        String(body.name || "").slice(0, 24) || "Goat",
+        body.token || null,
+        body.key || null,
+      );
+      if (result.error) return sendError(response, result.status, result.error);
+      return sendJson(response, 200, {
+        roomId: result.room.id,
+        token: result.token,
+        side: result.side,
+        mode: result.room.mode,
+        closeAt: result.room.closeAt,
+        shareBase: shareBaseFor(request),
+        lanUrls: localAddresses().map((address) => `http://${address}:${PORT}`),
+        iceServers: iceServers(),
+        players: p2pRooms.serialize(result.room).players,
+        inviteKey: result.room.inviteKey,
+      });
+    }
+    if (request.method === "GET" && action === "events") {
+      const requestedToken = url.searchParams.get("token");
+      const result = p2pRooms.attachStream(id, requestedToken, response);
+      if (result.error) return sendError(response, result.status, result.error);
+      return true;
+    }
+    if (request.method === "POST" && action === "signal") {
+      const body = await readJson(request);
+      const result = p2pRooms.signal(id, body.token, body.payload);
+      if (result.error) return sendError(response, result.status, result.error);
+      return sendJson(response, 200, { ok: true });
+    }
+    if (request.method === "POST" && action === "close") {
+      const body = await readJson(request);
+      const result = p2pRooms.closeByToken(id, body.token);
+      if (result.error) return sendError(response, result.status, result.error);
+      return sendJson(response, 200, { ok: true });
+    }
+    return sendError(response, 405, "不支持的请求方法。");
   }
 
   const match = pathname.match(/^\/api\/rooms\/([A-Za-z0-9]+)(?:\/(join|events|action|close))?$/);
@@ -125,6 +239,7 @@ async function handleApi(request, response, pathname, url) {
       mode: result.room.mode,
       closeAt: result.room.closeAt,
       shareBase: shareBaseFor(request),
+      lanUrls: localAddresses().map((address) => `http://${address}:${PORT}`),
     });
   }
   if (request.method === "GET" && action === "events") {
@@ -176,9 +291,16 @@ function serveStatic(response, pathname) {
     }
   }
   const extension = path.extname(absolute).toLowerCase();
+  const isColorizedBlessing = relative.startsWith(
+    "assets/ui/blessings/display/",
+  );
   response.writeHead(200, {
     "Content-Type": MIME[extension] || "application/octet-stream",
-    "Cache-Control": extension === ".html" ? "no-cache" : "public, max-age=3600",
+    "Cache-Control": isColorizedBlessing
+      ? "no-cache"
+      : [".html", ".js", ".css"].includes(extension)
+      ? "no-cache"
+      : "public, max-age=3600",
   });
   fs.createReadStream(absolute).pipe(response);
 }
@@ -206,6 +328,7 @@ const server = http.createServer(async (request, response) => {
 });
 
 setInterval(() => rooms.prune(), 1000).unref();
+setInterval(() => p2pRooms.prune(), 1000).unref();
 
 server.listen(PORT, HOST, () => {
   const urls = localAddresses().map((address) => `http://${address}:${PORT}`);
@@ -213,4 +336,4 @@ server.listen(PORT, HOST, () => {
   for (const url of urls) console.log(`LAN share URL: ${url}`);
 });
 
-export { server, rooms };
+export { p2pRooms, server, rooms };

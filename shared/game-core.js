@@ -89,6 +89,7 @@ export class FlockadeGame {
     this.victories = { p1: 0, p2: 0 };
     this.events = [];
     this.lastResolution = null;
+    this.settlement = null;
     this.uidCounter = 0;
     this.turnCounter = 0;
     this.version = 0;
@@ -127,6 +128,7 @@ export class FlockadeGame {
     };
     this.points = { p1: 0, p2: 0 };
     this.lastResolution = null;
+    this.settlement = null;
     this.events = [];
     this.bag = shuffle(this.piecePool(), this.rng);
     this.currentPlayer = this.starter;
@@ -181,6 +183,27 @@ export class FlockadeGame {
     return this.board[side]
       .map((tile, index) => (tile === null ? { side, index, replaces: null } : null))
       .filter(Boolean);
+  }
+
+  hasOpenOwnTile(side) {
+    return this.board[side].some((tile) => tile === null);
+  }
+
+  allTilesLocked() {
+    return this.board.p1.every(Boolean) && this.board.p2.every(Boolean);
+  }
+
+  advanceToNextPlayableTurn(previousSide) {
+    let nextSide = otherSide(previousSide);
+    let skipped = otherSide(nextSide);
+    if (!this.hasOpenOwnTile(nextSide)) {
+      if (this.hasOpenOwnTile(skipped)) {
+        this.events.push({ type: "turn-skipped", player: nextSide });
+        nextSide = skipped;
+      }
+    }
+    this.currentPlayer = nextSide;
+    this.beginTurn();
   }
 
   availableTilesForChoice(playerId, choiceUid) {
@@ -250,11 +273,10 @@ export class FlockadeGame {
       }
     }
 
-    if (this.board.p1.every(Boolean) && this.board.p2.every(Boolean)) {
+    if (this.allTilesLocked()) {
       this.runDuelPhase();
     } else {
-      this.currentPlayer = otherSide(side);
-      this.beginTurn();
+      this.advanceToNextPlayableTurn(side);
     }
     this.version += 1;
     return this.snapshot();
@@ -343,14 +365,17 @@ export class FlockadeGame {
     const target = this.board[side][toIndex];
     this.board[side][toIndex] = tile;
     this.board[side][fromIndex] = target;
-    this.events.push({
+    const event = {
       type: "move",
       side,
       from: fromIndex,
       to: toIndex,
       pieceId: tile?.pieceId ?? null,
       displacedPieceId: target?.pieceId ?? null,
-    });
+      boardAfter: this.publicBoardState(),
+    };
+    this.events.push(event);
+    this.settlement?.steps.push(structuredClone(event));
     this.triggerMoved(side, toIndex);
   }
 
@@ -374,10 +399,12 @@ export class FlockadeGame {
     }
   }
 
-  applyDuelPhaseBlessing(side, index) {
+  applyDuelPhaseBlessing(side, index, activation = null) {
     const tile = this.board[side][index];
-    if (!tile || !blessingIsActive(tile)) return;
-    const piece = PIECE_BY_ID[tile.pieceId];
+    const activeBlessing = activation?.blessing ?? tile?.blessing;
+    if (!tile || !activeBlessing || (!activation && !blessingIsActive(tile))) return;
+    const activatedPieceId = activation?.pieceId ?? tile.pieceId;
+    const piece = PIECE_BY_ID[activatedPieceId];
     switch (piece.blessing) {
       case "fallen":
       case "risen": {
@@ -392,16 +419,18 @@ export class FlockadeGame {
           type: "column-shift",
           side,
           index,
-          pieceId: tile.pieceId,
+        pieceId: activatedPieceId,
           blessing: piece.blessing,
           direction: shift,
+          boardAfter: this.publicBoardState(),
         });
+        this.settlement?.steps.push(structuredClone(this.events.at(-1)));
         column.forEach((entry) => this.triggerMoved(side, entry.index));
         this.events.push({
           type: "effect",
           side,
           index,
-          pieceId: tile.pieceId,
+          pieceId: activatedPieceId,
           blessing: piece.blessing,
           text: `${piece.name}让同列棋子${piece.blessing === "risen" ? "上移" : "下移"}一格`,
           movedFrom: column[wasAt]?.index ?? index,
@@ -443,7 +472,9 @@ export class FlockadeGame {
           index,
           fromPieceId: piece.id,
           pieceId: transformed.id,
+          boardAfter: this.publicBoardState(),
         });
+        this.settlement?.steps.push(structuredClone(this.events.at(-1)));
         break;
       }
       case "tricksterShepherd":
@@ -570,16 +601,33 @@ export class FlockadeGame {
   runDuelPhase() {
     this.phase = "duel";
     this.choices = [];
+    this.settlement = {
+      initialBoard: this.publicBoardState(),
+      steps: [],
+      finalBoard: null,
+    };
     const reversed = this.isOrderReversed();
     const indexes = Array.from({ length: this.mode.duels }, (_, index) => index);
     if (reversed) indexes.reverse();
     const sideOrder = reversed ? ["p2", "p1"] : ["p1", "p2"];
     this.events.push({ type: "duel-phase", reversed });
 
+    const activations = [];
     for (const index of indexes) {
       for (const side of sideOrder) {
-        this.applyDuelPhaseBlessing(side, index);
+        const tile = this.board[side][index];
+        if (tile && blessingIsActive(tile)) {
+          activations.push({
+            side,
+            index,
+            pieceId: tile.pieceId,
+            blessing: PIECE_BY_ID[tile.pieceId].blessing,
+          });
+        }
       }
+    }
+    for (const activation of activations) {
+      this.applyDuelPhaseBlessing(activation.side, activation.index, activation);
     }
 
     let roundWinner = null;
@@ -657,6 +705,7 @@ export class FlockadeGame {
     } else {
       this.phase = "round-result";
     }
+    this.settlement.finalBoard = this.publicBoardState();
     this.version += 1;
   }
 
@@ -698,6 +747,13 @@ export class FlockadeGame {
     };
   }
 
+  publicBoardState() {
+    return {
+      p1: this.board.p1.map((tile) => this.publicTile(tile)),
+      p2: this.board.p2.map((tile) => this.publicTile(tile)),
+    };
+  }
+
   snapshot() {
     return {
       id: this.id,
@@ -722,6 +778,7 @@ export class FlockadeGame {
       lastResolution: this.lastResolution ? structuredClone(this.lastResolution) : null,
       matchWinner: this.matchWinner,
       events: structuredClone(this.events),
+      settlement: this.settlement ? structuredClone(this.settlement) : null,
     };
   }
 

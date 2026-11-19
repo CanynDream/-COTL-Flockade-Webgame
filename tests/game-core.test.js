@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FlockadeGame, categoryMatchup } from "../shared/game-core.js";
-import { PIECE_BY_ID } from "../shared/pieces.js";
+import { PIECES, PIECE_BY_ID } from "../shared/pieces.js";
 
 function tile(pieceId, uid = pieceId) {
   const piece = PIECE_BY_ID[pieceId];
@@ -87,6 +87,20 @@ test("Fallen rolls pieces down within their column", () => {
   assert.equal(game.board.p1[1].pieceId, "shield-fallen");
 });
 
+test("duel settlement records an on-board state after column movement", () => {
+  const game = gameWithMode();
+  game.board.p1[0] = tile("shield-fallen", "fallen");
+  game.board.p1[1] = tile("scribe", "scribe");
+  game.board.p2[0] = tile("sword", "enemy-top");
+  game.board.p2[1] = tile("shield", "enemy-bottom");
+  game.runDuelPhase();
+  assert.equal(game.settlement.initialBoard.p1[0].pieceId, "shield-fallen");
+  assert.equal(game.settlement.initialBoard.p1[1].pieceId, "scribe");
+  assert.equal(game.settlement.steps.length > 0, true);
+  assert.equal(game.settlement.steps[0].boardAfter.p1[0].pieceId, "scribe");
+  assert.equal(game.settlement.steps[0].boardAfter.p1[1].pieceId, "shield-fallen");
+});
+
 test("Wandering Shepherd scores when moved by another blessing", () => {
   const game = gameWithMode();
   game.board.p1[0] = tile("shield-fallen", "fallen");
@@ -129,6 +143,29 @@ test("Scout is forced onto an occupied enemy tile when one exists", () => {
   game.board.p2[0] = tile("shield", "enemy");
   const targets = game.availableTiles("p1", "sword-scout");
   assert.deepEqual(targets, [{ side: "p2", index: 0, replaces: "enemy" }]);
+});
+
+test("a full player board is skipped after Scout replaces an enemy piece", () => {
+  const game = gameWithMode();
+  game.phase = "placing";
+  game.currentPlayer = "p1";
+  game.choices = [{ uid: "choice", pieceId: "sword-scout" }];
+  game.board.p1 = [
+    tile("sword", "p1-0"),
+    tile("shield", "p1-1"),
+    tile("scribe", "p1-2"),
+    null,
+  ];
+  game.board.p2 = [
+    tile("scribe", "p2-0"),
+    tile("sword", "p2-1"),
+    tile("shield", "p2-2"),
+    tile("scribe", "p2-3"),
+  ];
+  game.bag = ["sword", "shield", "scribe", "scribe"];
+  game.place("p1", "choice", "p2", 0);
+  assert.equal(game.currentPlayer, "p1");
+  assert.equal(game.choices.length > 0, true);
 });
 
 test("Rotten nullifies the opposing row, not the whole board", () => {
@@ -200,4 +237,12 @@ test("hard mode resolves six duels", () => {
   game.runDuelPhase();
   assert.equal(game.events.filter((event) => event.type === "duel").length, 6);
   assert.equal(game.points.p1, 6);
+});
+
+test("the no-blessing Shepherd is an internal fallback, not a collectible or pool card", () => {
+  assert.equal(PIECES.some((piece) => piece.id === "shepherd"), false);
+  assert.equal(PIECES.length, 36);
+  assert.equal(PIECE_BY_ID.shepherd.hidden, true);
+  const game = gameWithMode();
+  assert.equal(game.piecePool().includes("shepherd"), false);
 });

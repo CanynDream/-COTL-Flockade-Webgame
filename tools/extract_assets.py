@@ -5,13 +5,32 @@ import re
 from pathlib import Path
 
 import UnityPy
-from PIL import Image
+from PIL import Image, ImageChops
 
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "Cult Of The Lamb_Data"
 BUNDLES = DATA / "StreamingAssets" / "aa" / "StandaloneWindows64"
 OUT = ROOT / "Flockade-webgame" / "public" / "assets"
+
+BLESSING_COLORS = {
+    "FlockadeBlessingJust": "#ef873b",
+    "FlockadeBlessingFallen": "#45b3df",
+    "FlockadeBlessingRisen": "#45b3df",
+    "FlockadeBlessingPrize": "#f0bf06",
+    "FlockadeBlessingCursed": "#c05254",
+    "FlockadeBlessingScout": "#71cfbd",
+    "FlockadeBlessingMercenary": "#46b3df",
+    "FlockadeBlessingMarked": "#db8f8b",
+    "FlockadeBlessingTrickster": "#ab43db",
+    "FlockadeBlessingLone": "#df8f8b",
+    "FlockadeBlessingWandering": "#d9a14e",
+    "FlockadeBlessingGuardian": "#d49d76",
+    "FlockadeBlessingCursed+": "#c05254",
+    "FlockadeBlessingFalse": "#889a72",
+    "FlockadeBlessingGolden": "#edbe1c",
+    "FlockadeBlessingTrickster+": "#ab43db",
+}
 
 
 def safe_name(name: str) -> str:
@@ -22,6 +41,24 @@ def save_texture(texture, destination: Path) -> None:
     image = texture.image.convert("RGBA")
     destination.parent.mkdir(parents=True, exist_ok=True)
     image.save(destination, optimize=True)
+
+
+def save_blessing_display_texture(image, name: str) -> None:
+    if name.startswith(("FlockadeBlessingBackground", "FlockadeBlessingOutline")):
+        return
+    bounds = image.getchannel("A").getbbox()
+    if not bounds:
+        return
+    destination = OUT / "ui" / "blessings" / "display" / f"{safe_name(name)}.png"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    cropped = image.crop(bounds)
+    color = BLESSING_COLORS.get(name)
+    if color:
+        tint = Image.new("RGB", cropped.size, color)
+        tinted = ImageChops.multiply(cropped.convert("RGB"), tint).convert("RGBA")
+        tinted.putalpha(cropped.getchannel("A"))
+        cropped = tinted
+    cropped.save(destination, optimize=True)
 
 
 def export_flockade_textures() -> None:
@@ -36,6 +73,7 @@ def export_flockade_textures() -> None:
             continue
         if name.startswith("FlockadeBlessing"):
             folder = OUT / "ui" / "blessings"
+            save_blessing_display_texture(texture.image.convert("RGBA"), name)
         elif name.startswith(("FlockadeTile", "FlockadePedestal", "FlockadeHalf", "FlockadeCircle", "FlockadeSquare")):
             folder = OUT / "ui" / "tiles"
         elif name.startswith(("FlockadeIcon", "FlockadeProud", "FlockadePoint", "FlockadeClaw", "FlockadeEndGame")):
@@ -65,41 +103,7 @@ def export_environment_textures() -> None:
             save_texture(texture, OUT / "environment" / f"{safe_name(name)}.png")
 
 
-def parse_atlas(text: str) -> dict[str, dict[str, object]]:
-    regions: dict[str, dict[str, object]] = {}
-    current: dict[str, object] | None = None
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped:
-            continue
-        if ":" not in stripped:
-            current = {}
-            regions[stripped] = current
-            continue
-        if current is None:
-            continue
-        key, value = stripped.split(":", 1)
-        value = value.strip()
-        if key in {"rotate", "index"}:
-            current[key] = value.lower() == "true" if key == "rotate" else int(value)
-        elif key in {"xy", "size", "orig", "offset"}:
-            current[key] = tuple(int(part.strip()) for part in value.split(","))
-        else:
-            current[key] = value
-    return regions
-
-
-def crop_region(image: Image.Image, region: dict[str, object]) -> Image.Image:
-    x, y_top = region["xy"]
-    width, height = region["size"]
-    # Spine's atlas coordinates are measured from the top-left of exported PNGs.
-    crop = image.crop((x, y_top, x + width, y_top + height))
-    if region.get("rotate"):
-        crop = crop.rotate(90, expand=True)
-    return crop
-
-
-def export_avatar_layers() -> None:
+def export_avatar_source() -> None:
     bundle = BUNDLES / "8255217b7ddb25794dc92dc804ee9f40.bundle"
     environment = UnityPy.load(str(bundle))
     atlas_text = ""
@@ -109,6 +113,14 @@ def export_avatar_layers() -> None:
             asset = obj.read()
             if getattr(asset, "m_Name", "") == "GhostLamb.atlas":
                 atlas_text = asset.m_Script
+                (OUT / "avatars" / "GhostLamb.atlas").write_text(
+                    atlas_text,
+                    encoding="utf-8",
+                )
+            elif getattr(asset, "m_Name", "") == "GhostLamb.skel":
+                (OUT / "avatars" / "GhostLamb.skel").write_bytes(
+                    asset.m_Script.encode("utf-8", "surrogateescape"),
+                )
         elif obj.type.name == "Texture2D":
             texture = obj.read()
             if getattr(texture, "m_Name", "") == "GhostLamb":
@@ -116,26 +128,8 @@ def export_avatar_layers() -> None:
     if not atlas_text or atlas_image is None:
         raise RuntimeError("GhostLamb atlas could not be extracted")
 
-    regions = parse_atlas(atlas_text)
     atlas_image.save(OUT / "avatars" / "GhostLamb-atlas.png", optimize=True)
-    selected = {
-        "lamb": ["LambWar/face", "LambWar/face2", "LambWar/hair", "LambWar/horns", "LambWar/Eyes"],
-        "goat": ["Goat/face", "Goat/face2", "Goat/hair", "Goat/horns", "Goat/Eyes"],
-        "ratau": ["TarotReader/face", "TarotReader/hair 1", "TarotReader/horns1", "TarotReader/eyes"],
-        "ananiel": ["LambWar/face", "LambWar/face2", "LambWar/hair", "LambWar/horns", "LambWar/Eyes"],
-        "baraqiel": ["Farmer/face", "Farmer/hat", "Farmer/Eyes"],
-        "ramiel": ["Blacksmith/mask", "Blacksmith/Head", "Blacksmith/Eyes", "Blacksmith/horns"],
-        "chazaqiel": ["Merchant/face", "Merchant/horns", "Merchant/eyes"],
-        "armaros": ["Priest/face", "Priest/hat", "Priest/eyes", "Priest/hair"],
-    }
-    for avatar, region_names in selected.items():
-        for region_name in region_names:
-            region = regions.get(region_name)
-            if not region:
-                continue
-            crop = crop_region(atlas_image, region)
-            filename = safe_name(region_name.replace("/", "-"))
-            crop.save(OUT / "avatars" / f"{avatar}--{filename}.png", optimize=True)
+    atlas_image.save(OUT / "avatars" / "GhostLamb.png", optimize=True)
 
 
 def export_fonts() -> None:
@@ -171,7 +165,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     export_flockade_textures()
     export_environment_textures()
-    export_avatar_layers()
+    export_avatar_source()
     export_fonts()
     export_player_indicators()
     print(f"Extracted Flockade assets into {OUT}")

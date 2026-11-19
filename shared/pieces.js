@@ -33,118 +33,121 @@ export const CATEGORY = Object.freeze({
   },
 });
 
+const blessingDisplayIcon = (name) =>
+  `/assets/ui/blessings/display/${name}.png?v=color-2`;
+
 export const BLESSING = Object.freeze({
   just: {
     id: "just",
     name: "公正",
     short: "同类相争时获胜",
     color: "#ef873b",
-    icon: "/assets/ui/blessings/FlockadeBlessingJust.png",
+    icon: blessingDisplayIcon("FlockadeBlessingJust"),
   },
   fallen: {
     id: "fallen",
     name: "堕落",
     short: "决斗开始时，同列棋子向下移动一格",
     color: "#45b3df",
-    icon: "/assets/ui/blessings/FlockadeBlessingFallen.png",
+    icon: blessingDisplayIcon("FlockadeBlessingFallen"),
   },
   risen: {
     id: "risen",
     name: "复生",
     short: "决斗开始时，同列棋子向上移动一格",
     color: "#45b3df",
-    icon: "/assets/ui/blessings/FlockadeBlessingRisen.png",
+    icon: blessingDisplayIcon("FlockadeBlessingRisen"),
   },
   prize: {
     id: "prize",
     name: "奖赏",
     short: "赢下决斗得 2 分",
     color: "#f0bf06",
-    icon: "/assets/ui/blessings/FlockadeBlessingPrize.png",
+    icon: blessingDisplayIcon("FlockadeBlessingPrize"),
   },
   rotten: {
     id: "rotten",
     name: "腐化",
     short: "登场时使对面一行的祝福失效",
     color: "#c05254",
-    icon: "/assets/ui/blessings/FlockadeBlessingCursed.png",
+    icon: blessingDisplayIcon("FlockadeBlessingCursed"),
   },
   scout: {
     id: "scout",
     name: "斥候",
     short: "若可替换敌方棋子，必须替换；否则正常放置",
     color: "#71cfbd",
-    icon: "/assets/ui/blessings/FlockadeBlessingScout.png",
+    icon: blessingDisplayIcon("FlockadeBlessingScout"),
   },
   mercenary: {
     id: "mercenary",
     name: "佣兵",
     short: "决斗开始时与同行另一枚棋子交换位置",
     color: "#46b3df",
-    icon: "/assets/ui/blessings/FlockadeBlessingMercenary.png",
+    icon: blessingDisplayIcon("FlockadeBlessingMercenary"),
   },
   marked: {
     id: "marked",
     name: "狼印",
     short: "赢下决斗时，对手失去 1 分",
     color: "#db8f8b",
-    icon: "/assets/ui/blessings/FlockadeBlessingMarked.png",
+    icon: blessingDisplayIcon("FlockadeBlessingMarked"),
   },
   trickster: {
     id: "trickster",
     name: "诈术",
     short: "决斗开始时变成另一类基础棋子",
     color: "#ab43db",
-    icon: "/assets/ui/blessings/FlockadeBlessingTrickster.png",
+    icon: blessingDisplayIcon("FlockadeBlessingTrickster"),
   },
   lone: {
     id: "lone",
     name: "孤牧",
     short: "对手每回合只抽 1 枚棋子",
     color: "#df8f8b",
-    icon: "/assets/ui/blessings/FlockadeBlessingLone.png",
+    icon: blessingDisplayIcon("FlockadeBlessingLone"),
   },
   wandering: {
     id: "wandering",
     name: "流浪",
     short: "每次移动获得 2 分",
     color: "#d9a14e",
-    icon: "/assets/ui/blessings/FlockadeBlessingWandering.png",
+    icon: blessingDisplayIcon("FlockadeBlessingWandering"),
   },
   guardian: {
     id: "guardian",
     name: "守护",
     short: "对抗狼印棋子时直接赢下整轮",
     color: "#d49d76",
-    icon: "/assets/ui/blessings/FlockadeBlessingGuardian.png",
+    icon: blessingDisplayIcon("FlockadeBlessingGuardian"),
   },
   rottenShepherd: {
     id: "rottenShepherd",
     name: "腐化",
     short: "登场时使对手全场祝福失效",
     color: "#c05254",
-    icon: "/assets/ui/blessings/FlockadeBlessingCursed+.png",
+    icon: blessingDisplayIcon("FlockadeBlessingCursed+"),
   },
   false: {
     id: "false",
     name: "虚牧",
     short: "输掉决斗时反而获得 2 分",
     color: "#889a72",
-    icon: "/assets/ui/blessings/FlockadeBlessingFalse.png",
+    icon: blessingDisplayIcon("FlockadeBlessingFalse"),
   },
   golden: {
     id: "golden",
     name: "黄金",
     short: "决斗所得全部分数翻倍",
     color: "#edbe1c",
-    icon: "/assets/ui/blessings/FlockadeBlessingGolden.png",
+    icon: blessingDisplayIcon("FlockadeBlessingGolden"),
   },
   tricksterShepherd: {
     id: "tricksterShepherd",
     name: "逆转",
     short: "决斗顺序与祝福结算顺序反转",
     color: "#ab43db",
-    icon: "/assets/ui/blessings/FlockadeBlessingTrickster+.png",
+    icon: blessingDisplayIcon("FlockadeBlessingTrickster+"),
   },
 });
 
@@ -219,7 +222,7 @@ export const PIECES = Object.freeze([
   makePiece("sword", "rotten", {
     id: "sword-rotten",
     name: "洛尼莱斯，腐化之剑",
-    title: "Lornileth, Roten Sword",
+    title: "Lornileth, Rotten Sword",
     description: "登场时，使对面一行的祝福全部失效。",
     lore: "给予牙与爪致命一击。",
     blessing: "rotten",
@@ -320,7 +323,7 @@ export const PIECES = Object.freeze([
   makePiece("shield", "rotten", {
     id: "shield-rotten",
     name: "埃利昂，腐化之盾",
-    title: "Elyon, Roten Shield",
+    title: "Elyon, Rotten Shield",
     description: "登场时，使对面一行的祝福全部失效。",
     lore: "草甸的英雄。",
     blessing: "rotten",
@@ -421,7 +424,7 @@ export const PIECES = Object.freeze([
   makePiece("scribe", "rotten", {
     id: "scribe-rotten",
     name: "安东斯，腐化之书记",
-    title: "Antons, Roten Scribe",
+    title: "Antons, Rotten Scribe",
     description: "登场时，使对面一行的祝福全部失效。",
     lore: "古代卷轴与陵墓的解读者。",
     blessing: "rotten",
@@ -431,7 +434,7 @@ export const PIECES = Object.freeze([
   makePiece("scribe", "scout", {
     id: "scribe-scout",
     name: "普昌，斥候之书记",
-    title: "Poocham, Scout Scribe",
+    title: "Poochan, Scout Scribe",
     description: "若可替换敌方棋子，必须将其替换；没有目标时正常放置。",
     lore: "胜利、投降与失败的信使。",
     blessing: "scout",
@@ -469,16 +472,6 @@ export const PIECES = Object.freeze([
     weakTo: "剑、公正书记",
   }),
 
-  makePiece("shepherd", "base", {
-    id: "shepherd",
-    name: "牧羊人",
-    title: "The Shepherd",
-    description: "没有祝福。对所有普通棋子都处于劣势，与其他牧羊人平局。",
-    lore: "当腐化棋子夺走祝福时，祂会将它带走。",
-    blessing: null,
-    counter: "无",
-    weakTo: "剑、盾、书记",
-  }),
   makePiece("shepherd", "lone", {
     id: "shepherd-lone",
     name: "孤独牧羊人",
@@ -541,102 +534,114 @@ export const PIECES = Object.freeze([
   }),
 ]);
 
+export const HIDDEN_PIECES = Object.freeze([
+  makePiece("shepherd", "base", {
+    id: "shepherd",
+    name: "无祝福牧羊人",
+    title: "The Shepherd",
+    description: "内部回退姿态：仅用于祝福失效后的牧羊人显示。",
+    lore: "",
+    blessing: null,
+    counter: "无",
+    weakTo: "剑、盾、书记",
+    hidden: true,
+  }),
+]);
+
 export const PIECE_BY_ID = Object.freeze(
-  Object.fromEntries(PIECES.map((piece) => [piece.id, piece])),
+  Object.fromEntries([...PIECES, ...HIDDEN_PIECES].map((piece) => [piece.id, piece])),
 );
 
 export const BASE_PIECE_IDS = Object.freeze(
   PIECES.filter((piece) => piece.variant === "base").map((piece) => piece.id),
 );
 
+export const BASE_PIECE_BY_CATEGORY = Object.freeze(
+  Object.fromEntries(
+    [...PIECES, ...HIDDEN_PIECES]
+      .filter((piece) => piece.variant === "base")
+      .map((piece) => [piece.category, piece]),
+  ),
+);
+
 export const BOTS = Object.freeze([
   {
     id: "ananiel",
-    name: "阿纳尼尔",
+    name: "安尼尔",
+    nameEn: "Aniel",
     title: "旧日棋手",
+    titleEn: "Flockade Opponent",
     difficulty: 1,
     maxBet: 1,
     accent: "#d8b26d",
-    avatarLayers: [
-      "ananiel--LambWar-hair.png",
-      "ananiel--LambWar-horns.png",
-      "ananiel--LambWar-face2.png",
-      "ananiel--LambWar-face.png",
-    ],
+    avatarImage: "/assets/avatars/npc-ananiel.png",
     line: "棋盘记得每一只曾落子的羔羊。",
+    lineEn: "The board remembers every Lamb who has ever played.",
   },
   {
     id: "baraqiel",
-    name: "巴拉基尔",
+    name: "巴拉克",
+    nameEn: "Baraq",
     title: "牧场主",
+    titleEn: "Rancher",
     difficulty: 2,
     maxBet: 2,
     accent: "#c89b6a",
-    avatarLayers: [
-      "baraqiel--Farmer-hat.png",
-      "baraqiel--Farmer-face.png",
-      "baraqiel--Farmer-Eyes.png",
-    ],
+    avatarImage: "/assets/avatars/npc-baraqiel.png",
     line: "放轻松， youngster。先把棋子摆稳。",
+    lineEn: "Easy now. Set your pieces steady.",
   },
   {
     id: "ratau",
-    name: "拉陶",
+    name: "科卡",
+    nameEn: "Koka",
     title: "塔罗师",
+    titleEn: "Tarot Reader",
     difficulty: 4,
     maxBet: 3,
     accent: "#ba7466",
-    avatarLayers: [
-      "ratau--TarotReader-hair 1.png",
-      "ratau--TarotReader-horns1.png",
-      "ratau--TarotReader-face.png",
-      "ratau--TarotReader-eyes.png",
-    ],
+    avatarImage: "/assets/avatars/npc-ratau.png",
     line: "牌面已经翻开，只差你落下这一子。",
+    lineEn: "The cards are open. Only your move remains.",
   },
   {
     id: "ramiel",
-    name: "拉米尔",
+    name: "拉米",
+    nameEn: "Rami",
     title: "铁匠",
+    titleEn: "Blacksmith",
     difficulty: 6,
     maxBet: 5,
     accent: "#7590a8",
-    avatarLayers: [
-      "ramiel--Blacksmith-horns.png",
-      "ramiel--Blacksmith-Head.png",
-      "ramiel--Blacksmith-mask.png",
-      "ramiel--Blacksmith-Eyes.png",
-    ],
+    avatarImage: "/assets/avatars/npc-ramiel.png",
     line: "棋子也是铁打的。让我看看你的成色。",
+    lineEn: "Pieces are forged like steel. Let us see your mettle.",
   },
   {
     id: "chazaqiel",
-    name: "查萨基尔",
+    name: "查扎克",
+    nameEn: "Chazaq",
     title: "收藏家",
+    titleEn: "Merchant",
     difficulty: 8,
     maxBet: 8,
     accent: "#c89c63",
-    avatarLayers: [
-      "chazaqiel--Merchant-horns.png",
-      "chazaqiel--Merchant-face.png",
-      "chazaqiel--Merchant-eyes.png",
-    ],
+    avatarImage: "/assets/avatars/npc-chazaqiel.png",
     line: "每枚棋子都有价码。你的失误也有。",
+    lineEn: "Every piece has a price. So does every mistake.",
   },
   {
     id: "armaros",
-    name: "阿尔马罗斯",
+    name: "萨里尔",
+    nameEn: "Sariel",
     title: "守墓人",
+    titleEn: "Graveyard Keeper",
     difficulty: 10,
     maxBet: 20,
     accent: "#8c9b7d",
-    avatarLayers: [
-      "armaros--Priest-hat.png",
-      "armaros--Priest-hair.png",
-      "armaros--Priest-face.png",
-      "armaros--Priest-eyes.png",
-    ],
+    avatarImage: "/assets/avatars/npc-armaros.png",
     line: "墓园里没有平局。棋盘上也一样。",
+    lineEn: "There are no draws in the graveyard. Not on this board.",
   },
 ]);
 
